@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { jwtDecode } from 'jwt-decode';
 
 interface User {
+  id?: string | number;
   email: string;
   role: string;
   firstName?: string;
