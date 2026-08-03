@@ -1,13 +1,47 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Trophy, CheckCircle, ArrowRight, Activity, BookOpen, Clock, Target } from 'lucide-react';
+import { Trophy, CheckCircle, ArrowRight, Activity, BookOpen, Clock, Target, Download, Loader2 } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
+import { jsPDF } from 'jspdf';
+import html2canvas from 'html2canvas';
 
 const StudentDashboard = () => {
   const user = useAuthStore(state => state.user);
   
   // Interactive hover state for cards
   const [hoveredCard, setHoveredCard] = useState<number | null>(null);
+  const [isGeneratingCert, setIsGeneratingCert] = useState(false);
+
+  const handleDownloadCertificate = async () => {
+    if (!user) return;
+    
+    setIsGeneratingCert(true);
+    try {
+      const element = document.getElementById('certificate-template-hidden-dashboard');
+      if (!element) return;
+      
+      element.style.display = 'block';
+      
+      const canvas = await html2canvas(element, { scale: 2, useCORS: true });
+      const imgData = canvas.toDataURL('image/jpeg', 0.95);
+      
+      const pdf = new jsPDF({
+        orientation: 'landscape',
+        unit: 'px',
+        format: [canvas.width, canvas.height]
+      });
+      
+      pdf.addImage(imgData, 'JPEG', 0, 0, canvas.width, canvas.height);
+      pdf.save(`${user.firstName}_NEXORA_Certificate.pdf`);
+    } catch (e) {
+      console.error('Certificate Generation failed:', e);
+      alert('Failed to generate Certificate. Please try again.');
+    } finally {
+      const element = document.getElementById('certificate-template-hidden-dashboard');
+      if (element) element.style.display = 'none';
+      setIsGeneratingCert(false);
+    }
+  };
 
   const stats = [
     {
@@ -154,9 +188,96 @@ const StudentDashboard = () => {
                 <ArrowRight size={16} className="text-blue-600" />
               </div>
             </Link>
+            <button 
+              onClick={handleDownloadCertificate}
+              disabled={isGeneratingCert}
+              className="w-full flex items-center justify-between p-4 rounded-xl bg-gradient-to-r from-green-500 to-green-600 border border-green-400 hover:shadow-lg transition-all group disabled:opacity-75 disabled:cursor-not-allowed"
+            >
+              <span className="font-bold text-white flex items-center gap-2">
+                {isGeneratingCert ? <Loader2 size={18} className="animate-spin" /> : <Download size={18} />}
+                {isGeneratingCert ? 'Generating PDF...' : 'Download Certificate'}
+              </span>
+              <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center group-hover:bg-white/30 transition-colors">
+                <ArrowRight size={16} className="text-white" />
+              </div>
+            </button>
           </div>
         </div>
       </div>
+
+      {/* Hidden Certificate Template for PDF Generation */}
+      <div 
+        id="certificate-template-hidden-dashboard" 
+        style={{ 
+          display: 'none', 
+          position: 'absolute', 
+          top: '-9999px', 
+          left: '-9999px', 
+          width: '1123px', // Standard A4 Landscape width
+          height: '794px', // Standard A4 Landscape height
+          backgroundColor: 'white' 
+        }}
+      >
+        <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+          {/* Background Certificate Template */}
+          <img 
+            src="/certificate_template.jpg" 
+            style={{ width: '100%', height: '100%', objectFit: 'cover', position: 'absolute', top: 0, left: 0 }} 
+            alt="Certificate Template" 
+          />
+          
+          {/* Certificate ID Cover & Text */}
+          <div style={{ position: 'absolute', top: '40px', right: '45px', width: '150px', height: '60px', backgroundColor: '#0b1d3a', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+            <span style={{ color: 'white', fontFamily: '"Arial", sans-serif', fontSize: '10px', letterSpacing: '1px', marginBottom: '8px' }}>
+              CERTIFICATE ID
+            </span>
+            <span style={{ color: 'white', fontFamily: '"Arial", sans-serif', fontSize: '14px', letterSpacing: '1px' }}>
+              NXR{new Date().getFullYear()}{String(user?.id || '1').padStart(3, '0')}
+            </span>
+          </div>
+
+          {/* NAME Cover & Text */}
+          <div style={{ position: 'absolute', top: '360px', left: '0', right: '0', margin: '0 auto', width: '320px', height: '55px', backgroundColor: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <h1 style={{ fontFamily: '"Georgia", serif', fontSize: '42px', color: '#0b1d3a', fontWeight: 'bold', letterSpacing: '2px', margin: 0, textTransform: 'uppercase' }}>
+              {user?.firstName} {user?.lastName}
+            </h1>
+          </div>
+
+          {/* Paragraph Cover & Text */}
+          <div style={{ position: 'absolute', top: '440px', left: '0', right: '0', margin: '0 auto', width: '700px', height: '90px', backgroundColor: '#ffffff', textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ fontFamily: '"Arial", sans-serif', fontSize: '15px', color: '#333', lineHeight: '1.8' }}>
+              For successfully completing the NEXORA Internship as a <strong style={{ color: '#0b1d3a' }}>{user?.domain || 'Intern'}</strong> Intern.<br/>
+              This certificate is awarded for dedication, hard work,<br/>
+              and commitment to excellence.
+            </div>
+          </div>
+
+          {/* Start Date Cover & Text */}
+          <div style={{ position: 'absolute', top: '615px', left: '150px', width: '250px', height: '30px', backgroundColor: '#ffffff', textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <span style={{ fontFamily: '"Arial", sans-serif', fontSize: '16px', color: '#333', fontWeight: 'bold' }}>
+              {(() => {
+                const d = new Date();
+                return `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
+              })()}
+            </span>
+          </div>
+
+          {/* End Date Cover & Text */}
+          <div style={{ position: 'absolute', top: '615px', right: '160px', width: '250px', height: '30px', backgroundColor: '#ffffff', textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <span style={{ fontFamily: '"Arial", sans-serif', fontSize: '16px', color: '#333', fontWeight: 'bold' }}>
+              {(() => {
+                const endDate = new Date();
+                const periodStr = user?.internshipPeriod || '1 Month';
+                const months = parseInt(periodStr.split(' ')[0]) || 1;
+                endDate.setMonth(endDate.getMonth() + months);
+                return `${String(endDate.getDate()).padStart(2, '0')}-${String(endDate.getMonth() + 1).padStart(2, '0')}-${endDate.getFullYear()}`;
+              })()}
+            </span>
+          </div>
+          
+        </div>
+      </div>
+
     </div>
   );
 };
