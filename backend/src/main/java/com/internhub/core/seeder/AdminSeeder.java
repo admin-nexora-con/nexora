@@ -20,14 +20,21 @@ public class AdminSeeder implements CommandLineRunner {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
-    @Value("${admin.email:admin@internhub.com}")
+    @Value("${admin.email:}")
     private String adminEmail;
 
-    @Value("${admin.password:password123}")
+    @Value("${admin.password:}")
     private String adminPassword;
 
     @Override
     public void run(String... args) throws Exception {
+        if (adminEmail.isBlank() || adminPassword.isBlank()) {
+            log.warn("Admin provisioning skipped: set ADMIN_EMAIL and ADMIN_PASSWORD securely.");
+            return;
+        }
+        if (adminPassword.length() < 16) {
+            throw new IllegalStateException("ADMIN_PASSWORD must contain at least 16 characters");
+        }
         log.info("Checking if Admin account exists...");
 
         Optional<User> adminOpt = userRepository.findByEmail(adminEmail);
